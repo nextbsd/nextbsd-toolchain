@@ -35,6 +35,12 @@ concurrency:
   group: toolchain-pkg-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # The release this build publishes, and takes the other repositories' builds
+  # from: `continuous` on main, `beta-build` on the beta branch
+  # (nextbsd/nextbsd#796). The file is the same on both branches.
+  BUILD_RELEASE: ${{ (github.base_ref || github.ref_name) == 'beta' && 'beta-build' || 'continuous' }}
+
 jobs:
   # clang/lld 19.1.7 built to run on NextBSD. The long job (about an hour per
   # arch), so its staged tree is kept in the Actions cache, keyed on the LLVM
@@ -53,7 +59,7 @@ jobs:
           - { arch: amd64, target_arch: amd64 }
           - { arch: arm64, target_arch: aarch64 }
     container:
-      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-latest
+      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-${{ (github.base_ref || github.ref_name) == 'beta' && 'beta' || 'latest' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/sysroot"
-          gh release download continuous --repo nextbsd/nextbsd-freebsd-compat \
+          gh release download "$BUILD_RELEASE" --repo nextbsd/nextbsd-freebsd-compat \
             --pattern "nextbsd-base-${{ matrix.arch }}.tar.gz" --output /tmp/base.tar.gz --clobber
           tar -C "$GITHUB_WORKSPACE/sysroot" -xzf /tmp/base.tar.gz
           rm -f /tmp/base.tar.gz
@@ -111,7 +117,7 @@ jobs:
           - { set: autotools, components: 'm4 perl autoconf automake libtool', label: 'm4, perl, autoconf, automake, libtool' }
           - { set: cmake, components: 'cmake', label: 'cmake' }
     container:
-      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-latest
+      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-${{ (github.base_ref || github.ref_name) == 'beta' && 'beta' || 'latest' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -122,9 +128,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/sysroot"
-          gh release download continuous --repo nextbsd/nextbsd-freebsd-compat \
+          gh release download "$BUILD_RELEASE" --repo nextbsd/nextbsd-freebsd-compat \
             --pattern "nextbsd-base-${{ matrix.arch }}.tar.gz" --output /tmp/base.tar.gz --clobber
-          gh release download continuous --repo nextbsd/nextbsd-userland \
+          gh release download "$BUILD_RELEASE" --repo nextbsd/nextbsd-userland \
             --pattern "nextbsd-userland-${{ matrix.arch }}.tar.gz" --output /tmp/userland.tar.gz --clobber
           tar -C "$GITHUB_WORKSPACE/sysroot" -xzf /tmp/base.tar.gz
           tar -C "$GITHUB_WORKSPACE/sysroot" -xzf /tmp/userland.tar.gz
@@ -200,7 +206,7 @@ jobs:
 
   publish:
     needs: package
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/beta' && github.event_name == 'workflow_dispatch')) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -210,11 +216,12 @@ jobs:
           pattern: 'nextbsd-toolchain-*'
           path: out
           merge-multiple: true
-      - name: Publish to the continuous release
+      - name: Publish to the release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: continuous
-          name: Continuous NextBSD-toolchain build
+          tag_name: ${{ env.BUILD_RELEASE }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.BUILD_RELEASE == 'beta-build' && 'Beta' || 'Continuous' }} NextBSD-toolchain build
           prerelease: true
           fail_on_unmatched_files: true
           files: out/nextbsd-toolchain-*.tar.gz
