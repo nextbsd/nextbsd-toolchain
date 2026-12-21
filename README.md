@@ -10,10 +10,16 @@ Cross-compilation toolchain containers for NextBSD's build pipeline (kernel, kex
 
 Each image bakes a **shallow, full-tree** checkout of
 [`nextbsd/freebsd-src`](https://github.com/nextbsd/freebsd-src)
-(`releng/15.1`) into `/usr/src`, pinned to an exact commit via the
+(`releng/15.2`; `beta` images: `releng/15.1`) into `/usr/src`, pinned to an exact commit via the
 `FREEBSD_SHA` build-arg, then runs `kernel-toolchain`. Downstream kernel and
 module builds run *inside* this image, so they inherit the exact baked source —
 no re-cloning, and the image itself (stored in GHCR) is the source artifact.
+
+**The compiler is LTS.** clang/lld and every LLVM built here stay at 19.1.7 (`llvm/source.env`) for all of
+NextBSD 27.x (FreeBSD 15.x), whatever LLVM a FreeBSD point release imports (releng/15.2 has 21.1.8). The base
+system ships no compiler (`WITHOUT_TOOLCHAIN`), and 15.2's headers and libc++ support Clang 19. The next LLVM
+comes with FreeBSD 16.0 (NextBSD 28.0). If a 15.x release ever needs a newer compiler, that is a decision for
+the maintainer, not a side effect of moving `FREEBSD_BRANCH`.
 
 ## Images
 
