@@ -61,7 +61,7 @@ FROM ubuntu:24.04 AS toolchain
 
 ARG TARGET=arm64
 ARG TARGET_ARCH=aarch64
-ARG FREEBSD_BRANCH=releng/15.1
+ARG FREEBSD_BRANCH=releng/15.2
 # Exact upstream commit to bake. Empty => use the branch tip (bootstrap/manual).
 ARG FREEBSD_SHA=
 
@@ -69,7 +69,9 @@ ARG FREEBSD_SHA=
 # CROSS_BINDIR points make.py at an EXTERNAL Clang 19 cross toolchain so it does
 # NOT bootstrap its own LLVM (make.py requires an external toolchain on Linux).
 # That toolchain is the source-built llvmorg-19.1.7 from the "llvm" stage, the
-# same revision as FreeBSD 15.1's own compiler, so it builds every module
+# same revision as FreeBSD 15.1's own compiler. It stays the compiler for all
+# of NextBSD 27.x (FreeBSD 15.x), like an LTS toolchain, even though releng/15.2
+# ships LLVM 21: the next LLVM comes with 16.0 (NextBSD 28). It builds every module
 # (e.g. iwlwifi, which needs the Clang 19 builtin __builtin_popcountg). clang
 # cross-compiles, so the host LLVM bindir is the same for the aarch64 target.
 ENV MAKEOBJDIRPREFIX=/usr/obj

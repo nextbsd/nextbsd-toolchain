@@ -24,7 +24,7 @@ env:
   # ghcr.io/nextbsd/nextbsd-kernel-toolchain package keeps its last images but
   # gets no new ones.
   IMAGE: ghcr.io/nextbsd/nextbsd-toolchain
-  FREEBSD_BRANCH: releng/15.1
+  FREEBSD_BRANCH: releng/15.2
 
 jobs:
   # clang/lld 19.1.7 from pinned upstream source (the "llvm" stage, identical in
